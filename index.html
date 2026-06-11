@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Polla · Mundial 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0e14;--surface:#111620;--card:#161c28;--card-hover:#1b2233;
+  --border:#ffffff18;--border-strong:#ffffff2e;
+  --blue:#2b7fff;--blue-dim:#1a5fcc;--blue-glow:#2b7fff28;
+  --white:#ffffff;--off:#dce2f0;--muted:#8a94ad;--faint:#3a4560;
+  --exact-bg:#0d2e1a;--exact-text:#3ddc7a;--exact-border:#1a5c35;
+  --win-bg:#2a1f06;--win-text:#f5c842;--win-border:#5a4010;
+  --miss-bg:#2a0d0d;--miss-text:#f07070;--miss-border:#5a1a1a;
+  --pending-bg:#1a1a2e;--pending-text:#6a7aad;--pending-border:#2a2a4a;
+  --radius:8px;--radius-lg:12px;
+}
+html{font-size:16px}
+body{font-family:'Barlow',sans-serif;background:var(--bg);color:var(--off);min-height:100vh;-webkit-font-smoothing:antialiased}
+
+.site-header{background:var(--bg);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100}
+.header-inner{max-width:780px;margin:0 auto;padding:14px 20px;display:flex;align-items:center;gap:14px}
+.logo-mark{width:36px;height:36px;flex-shrink:0}
+.logo-titles{line-height:1}
+.logo-main{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:20px;color:var(--white);letter-spacing:.03em;text-transform:uppercase}
+.logo-sub{font-size:11px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;margin-top:2px;display:block}
+.header-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.header-badge{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--blue);background:var(--blue-glow);border:1px solid var(--blue)44;padding:4px 12px;border-radius:4px}
+
+.stats-strip{background:var(--surface);border-bottom:1px solid var(--border)}
+.stats-inner{max-width:780px;margin:0 auto;padding:0 20px;display:grid;grid-template-columns:repeat(4,1fr)}
+.stat-col{padding:12px 0;text-align:center;border-right:1px solid var(--border)}
+.stat-col:last-child{border-right:none}
+.stat-num{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:26px;line-height:1;display:block}
+.sn-exact{color:var(--exact-text)}.sn-win{color:var(--win-text)}.sn-miss{color:var(--miss-text)}.sn-pend{color:var(--faint)}
+.stat-lbl{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:block;margin-top:3px}
+
+.main{max-width:780px;margin:0 auto;padding:20px}
+
+.sync-bar{display:flex;align-items:center;gap:10px;margin-bottom:16px;padding:12px 16px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg)}
+.sync-info{flex:1}
+.sync-title{font-size:13px;font-weight:600;color:var(--white)}
+.sync-sub{font-size:11px;color:var(--muted);margin-top:2px}
+.sync-btn{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:13px;letter-spacing:.08em;text-transform:uppercase;padding:8px 16px;border-radius:6px;border:1px solid var(--blue)66;background:var(--blue-glow);color:var(--blue);cursor:pointer;white-space:nowrap;transition:all .15s;display:flex;align-items:center;gap:6px}
+.sync-btn:hover{background:var(--blue);color:var(--white);border-color:var(--blue)}
+.sync-btn:disabled{opacity:.4;cursor:not-allowed}
+.sync-btn svg{width:14px;height:14px}
+.sync-btn.spinning svg{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.sync-log{margin-bottom:16px;padding:12px 16px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);font-size:12px;color:var(--muted);white-space:pre-wrap;max-height:120px;overflow-y:auto;display:none;font-family:monospace}
+.sync-log.visible{display:block}
+
+/* PHASE TABS */
+.phase-tabs{display:flex;gap:0;margin-bottom:20px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:4px;overflow-x:auto;scrollbar-width:none}
+.phase-tabs::-webkit-scrollbar{display:none}
+.ptab{flex-shrink:0;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:12px;letter-spacing:.08em;text-transform:uppercase;padding:7px 14px;border-radius:8px;border:none;background:transparent;color:var(--muted);cursor:pointer;white-space:nowrap;transition:all .15s}
+.ptab:hover{color:var(--off)}
+.ptab.active{background:var(--blue);color:var(--white)}
+.ptab.locked{color:var(--faint);cursor:default}
+.ptab .lock-icon{font-size:10px;margin-left:4px;opacity:.6}
+
+.filter-wrap{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;margin-bottom:20px;scrollbar-width:none}
+.filter-wrap::-webkit-scrollbar{display:none}
+.fpill{flex-shrink:0;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:12px;letter-spacing:.08em;text-transform:uppercase;padding:6px 14px;border-radius:4px;border:1px solid var(--border-strong);background:transparent;color:var(--muted);cursor:pointer;white-space:nowrap;transition:all .15s}
+.fpill:hover{border-color:var(--blue);color:var(--blue)}
+.fpill.active{background:var(--blue);border-color:var(--blue);color:var(--white)}
+
+.day-block{margin-bottom:28px}
+.day-head{display:flex;align-items:center;gap:10px;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.day-name{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:17px;color:var(--white);letter-spacing:.06em;text-transform:uppercase}
+.day-line{flex:1;height:1px;background:linear-gradient(to right,var(--border),transparent)}
+.day-ct{font-size:11px;color:var(--faint);letter-spacing:.06em}
+
+.mcard{background:var(--card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px;margin-bottom:8px;border-left:3px solid transparent;transition:border-color .2s,background .2s}
+.mcard:hover{background:var(--card-hover)}
+.mcard.has-bet{border-left-color:var(--blue)}
+.mcard.r-exact{border-left-color:var(--exact-text)}
+.mcard.r-win{border-left-color:var(--win-text)}
+.mcard.r-miss{border-left-color:var(--miss-text)}
+.mcard.pending-match{opacity:.55;border-left-color:var(--faint)}
+.mcard.pending-match:hover{opacity:.75}
+
+.card-top{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.gtag{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--blue);background:var(--blue-glow);border:1px solid var(--blue)33;padding:2px 8px;border-radius:3px}
+.ptag{font-size:11px;color:var(--muted);letter-spacing:.04em}
+.auto-tag{font-size:10px;color:var(--win-text);background:var(--win-bg);border:1px solid var(--win-border);padding:1px 6px;border-radius:3px}
+.pending-tag{font-size:10px;color:var(--pending-text);background:var(--pending-bg);border:1px solid var(--pending-border);padding:1px 6px;border-radius:3px;letter-spacing:.04em}
+.mtime{margin-left:auto;font-size:12px;color:var(--off);font-weight:600;letter-spacing:.04em}
+
+.teams-row{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin-bottom:14px}
+.tname{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:17px;color:var(--white);letter-spacing:.02em;text-transform:uppercase}
+.tname.away{text-align:right}
+.tname.tbd{color:var(--faint);font-weight:600}
+.vsbadge{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:14px;color:var(--muted);letter-spacing:.1em;padding:0 6px;background:var(--surface);border:1px solid var(--border-strong);border-radius:4px}
+
+.inputs-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.igroup{display:flex;flex-direction:column;gap:5px}
+.ilbl{font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.sugg-display{display:flex;align-items:center;gap:10px}
+.sugg-score{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:24px;color:var(--blue);letter-spacing:.06em}
+.sugg-use{font-size:11px;font-weight:600;color:var(--muted);cursor:pointer;border:none;background:none;padding:4px 10px;border-radius:4px;border:1px solid var(--border-strong);font-family:'Barlow',sans-serif;transition:all .15s;white-space:nowrap}
+.sugg-use:hover{border-color:var(--blue);color:var(--blue)}
+.sugg-use:disabled{opacity:.3;cursor:not-allowed}
+.bet-input{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:22px;letter-spacing:.08em;color:var(--white);background:var(--surface);border:1px solid var(--border-strong);border-radius:var(--radius);padding:8px 12px;text-align:center;width:100%;transition:border-color .15s}
+.bet-input:focus{outline:none;border-color:var(--blue);background:var(--bg)}
+.bet-input.filled{border-color:var(--blue)66}
+.bet-input:disabled{opacity:.3;cursor:not-allowed}
+.bet-input::placeholder{color:var(--faint);font-size:14px;font-weight:400;letter-spacing:0}
+
+.result-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.rbadge{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:12px;letter-spacing:.08em;text-transform:uppercase;padding:3px 10px;border-radius:4px}
+.rb-exact{background:var(--exact-bg);color:var(--exact-text);border:1px solid var(--exact-border)}
+.rb-win{background:var(--win-bg);color:var(--win-text);border:1px solid var(--win-border)}
+.rb-miss{background:var(--miss-bg);color:var(--miss-text);border:1px solid var(--miss-border)}
+.result-input-wrap{display:flex;align-items:center;gap:8px;margin-left:auto}
+.result-lbl{font-size:11px;color:var(--muted);white-space:nowrap;font-weight:500}
+.result-inp{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:17px;letter-spacing:.06em;color:var(--off);background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:5px 10px;width:80px;text-align:center;transition:border-color .15s}
+.result-inp:focus{outline:none;border-color:var(--faint)}
+.result-inp:disabled{opacity:.3;cursor:not-allowed}
+.result-inp::placeholder{color:var(--faint);font-size:13px;font-weight:400}
+.result-inp.set{border-color:var(--faint)}
+.edit-btn{font-size:11px;color:var(--muted);cursor:pointer;background:none;border:none;font-family:'Barlow',sans-serif;display:flex;align-items:center;gap:4px;padding:0;transition:color .15s;white-space:nowrap;font-weight:500}
+.edit-btn:hover{color:var(--off)}
+.edit-btn:disabled{opacity:.3;cursor:not-allowed}
+.edit-btn svg{width:11px;height:11px;flex-shrink:0}
+
+.phase-empty{text-align:center;padding:48px 20px;color:var(--faint)}
+.phase-empty-icon{font-size:32px;margin-bottom:12px}
+.phase-empty-title{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:18px;color:var(--muted);letter-spacing:.04em;text-transform:uppercase;margin-bottom:6px}
+.phase-empty-sub{font-size:13px;color:var(--faint);line-height:1.5}
+
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:200;align-items:center;justify-content:center;padding:20px}
+.overlay.open{display:flex}
+.mbox{background:var(--card);border:1px solid var(--border-strong);border-radius:var(--radius-lg);border-top:2px solid var(--blue);padding:24px;width:100%;max-width:360px}
+.mtitle{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:18px;color:var(--white);letter-spacing:.04em;text-transform:uppercase;margin-bottom:3px}
+.msub{font-size:12px;color:var(--muted);margin-bottom:20px}
+.mfield{margin-bottom:14px}
+.mfield label{display:block;font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.mfield select{width:100%;font-size:14px;font-family:'Barlow',sans-serif;padding:9px 12px;border:1px solid var(--border-strong);border-radius:var(--radius);background:var(--surface);color:var(--off)}
+.mfield select:focus{outline:none;border-color:var(--blue)}
+.mpreview{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:12px;text-align:center;margin-bottom:18px}
+.mplbl{font-size:10px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px}
+.mpscore{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:32px;color:var(--blue);letter-spacing:.08em}
+.macts{display:flex;gap:8px}
+.mbtn-save{flex:1;padding:10px;background:var(--blue);color:var(--white);border:none;border-radius:var(--radius);font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:14px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;transition:background .15s}
+.mbtn-save:hover{background:var(--blue-dim)}
+.mbtn-cancel{padding:10px 16px;background:transparent;color:var(--muted);border:1px solid var(--border-strong);border-radius:var(--radius);font-size:13px;cursor:pointer;font-family:'Barlow',sans-serif}
+
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--surface);border:1px solid var(--border-strong);border-radius:8px;padding:10px 20px;font-size:13px;color:var(--off);opacity:0;transition:all .3s;z-index:300;white-space:nowrap;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@media(max-width:480px){
+  .inputs-row{grid-template-columns:1fr}
+  .tname{font-size:14px}
+  .sugg-score{font-size:20px}
+  .sync-bar{flex-direction:column;align-items:flex-start}
+  .phase-tabs{gap:2px}
+  .ptab{font-size:11px;padding:6px 10px}
+}
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-inner">
+    <svg class="logo-mark" viewBox="0 0 36 36" fill="none">
+      <circle cx="18" cy="18" r="17" stroke="#2b7fff" stroke-width="1.5" fill="none"/>
+      <circle cx="18" cy="18" r="11" fill="#2b7fff" opacity="0.1"/>
+      <polygon points="18,5 22,12 18,16 14,12" fill="white"/>
+      <polygon points="30,13 27,20 22,18 22,12" fill="white"/>
+      <polygon points="27,27 22,28 20,23 24,19" fill="white"/>
+      <polygon points="18,31 15,26 18,22 21,26" fill="white"/>
+      <polygon points="9,27 12,22 16,24 14,29" fill="white"/>
+      <polygon points="6,13 14,12 14,18 9,20" fill="white"/>
+    </svg>
+    <div class="logo-titles">
+      <div class="logo-main">Polla Mundial 2026</div>
+      <span class="logo-sub">Copa del Mundo · Hora Chile</span>
+    </div>
+    <div class="header-right">
+      <span class="header-badge" id="totalBadge">104 partidos</span>
+    </div>
+  </div>
+</header>
+
+<div class="stats-strip">
+  <div class="stats-inner" id="statsInner"></div>
+</div>
+
+<main class="main">
+  <div class="sync-bar">
+    <div class="sync-info">
+      <div class="sync-title">Actualizar resultados y favoritismos</div>
+      <div class="sync-sub" id="syncSub">Consulta resultados reales, cruces de eliminatorias y recalcula favoritismos.</div>
+    </div>
+    <button class="sync-btn" id="syncBtn" onclick="runSync()">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <path d="M14 8A6 6 0 1 1 8 2"/><polyline points="14,2 14,6 10,6"/>
+      </svg>
+      Sincronizar
+    </button>
+  </div>
+  <div class="sync-log" id="syncLog"></div>
+
+  <div class="phase-tabs" id="phaseTabs"></div>
+  <div class="filter-wrap" id="filterRow"></div>
+  <div id="matchList"></div>
+</main>
+
+<div class="overlay" id="overlay">
+  <div class="mbox">
+    <div class="mtitle" id="mTitle"></div>
+    <div class="msub" id="mSub"></div>
+    <div class="mfield">
+      <label>¿Quién es favorito?</label>
+      <select id="mFav" onchange="updatePreview()"></select>
+    </div>
+    <div class="mfield">
+      <label>Perfil del partido</label>
+      <select id="mProfile" onchange="updatePreview()">
+        <option value="dominant">Goleada — 3-0</option>
+        <option value="clear">Favorito claro — 2-0</option>
+        <option value="slight">Leve favorito — 2-1</option>
+        <option value="even">Parejo — 1-1</option>
+      </select>
+    </div>
+    <div class="mpreview">
+      <div class="mplbl">Nueva sugerencia</div>
+      <div class="mpscore" id="mPreview">—</div>
+    </div>
+    <div class="macts">
+      <button class="mbtn-save" onclick="saveEdit()">Guardar</button>
+      <button class="mbtn-cancel" onclick="closeModal()">Cancelar</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── PHASES ───────────────────────────────────────────────
+const PHASES = [
+  {id:"groups", label:"Fase de grupos", dates:"11–27 jun"},
+  {id:"r32",    label:"16avos",         dates:"28 jun–3 jul"},
+  {id:"r16",    label:"Octavos",        dates:"4–7 jul"},
+  {id:"qf",     label:"Cuartos",        dates:"9–11 jul"},
+  {id:"sf",     label:"Semis",          dates:"14–15 jul"},
+  {id:"final",  label:"Final",          dates:"19 jul"}
+];
+
+// ─── MATCHES ──────────────────────────────────────────────
+const MATCHES = [
+  // GRUPOS
+  {id:1,phase:"groups",date:"Jue 11 jun",group:"A",home:"México",away:"Sudáfrica",time:"15:00",fav:"home",profile:"clear"},
+  {id:2,phase:"groups",date:"Jue 11 jun",group:"A",home:"Corea del Sur",away:"Rep. Checa",time:"22:00",fav:"home",profile:"slight"},
+  {id:3,phase:"groups",date:"Vie 12 jun",group:"B",home:"Canadá",away:"Bosnia-Herz.",time:"15:00",fav:"home",profile:"slight"},
+  {id:4,phase:"groups",date:"Vie 12 jun",group:"D",home:"Estados Unidos",away:"Paraguay",time:"21:00",fav:"home",profile:"slight"},
+  {id:5,phase:"groups",date:"Sáb 13 jun",group:"B",home:"Catar",away:"Suiza",time:"15:00",fav:"away",profile:"dominant"},
+  {id:6,phase:"groups",date:"Sáb 13 jun",group:"C",home:"Brasil",away:"Marruecos",time:"18:00",fav:"home",profile:"clear"},
+  {id:7,phase:"groups",date:"Sáb 13 jun",group:"C",home:"Haití",away:"Escocia",time:"21:00",fav:"away",profile:"dominant"},
+  {id:8,phase:"groups",date:"Dom 14 jun",group:"E",home:"Alemania",away:"Curazao",time:"13:00",fav:"home",profile:"dominant"},
+  {id:9,phase:"groups",date:"Dom 14 jun",group:"F",home:"Países Bajos",away:"Japón",time:"16:00",fav:"home",profile:"clear"},
+  {id:10,phase:"groups",date:"Dom 14 jun",group:"E",home:"Costa de Marfil",away:"Ecuador",time:"19:00",fav:null,profile:"even"},
+  {id:11,phase:"groups",date:"Dom 14 jun",group:"F",home:"Suecia",away:"Túnez",time:"22:00",fav:"home",profile:"slight"},
+  {id:12,phase:"groups",date:"Lun 15 jun",group:"H",home:"España",away:"Cabo Verde",time:"12:00",fav:"home",profile:"dominant"},
+  {id:13,phase:"groups",date:"Lun 15 jun",group:"G",home:"Bélgica",away:"Egipto",time:"15:00",fav:"home",profile:"clear"},
+  {id:14,phase:"groups",date:"Lun 15 jun",group:"H",home:"Arabia Saudita",away:"Uruguay",time:"18:00",fav:"away",profile:"slight"},
+  {id:15,phase:"groups",date:"Lun 15 jun",group:"G",home:"Irán",away:"Nueva Zelanda",time:"21:00",fav:"home",profile:"slight"},
+  {id:16,phase:"groups",date:"Mar 16 jun",group:"I",home:"Francia",away:"Senegal",time:"13:00",fav:"home",profile:"clear"},
+  {id:17,phase:"groups",date:"Mar 16 jun",group:"I",home:"Irak",away:"Noruega",time:"16:00",fav:"away",profile:"clear"},
+  {id:18,phase:"groups",date:"Mar 16 jun",group:"J",home:"Argentina",away:"Argelia",time:"19:00",fav:"home",profile:"dominant"},
+  {id:19,phase:"groups",date:"Mar 16 jun",group:"J",home:"Austria",away:"Jordania",time:"22:00",fav:"home",profile:"clear"},
+  {id:20,phase:"groups",date:"Mié 17 jun",group:"K",home:"Portugal",away:"RD Congo",time:"13:00",fav:"home",profile:"dominant"},
+  {id:21,phase:"groups",date:"Mié 17 jun",group:"L",home:"Inglaterra",away:"Croacia",time:"16:00",fav:"home",profile:"slight"},
+  {id:22,phase:"groups",date:"Mié 17 jun",group:"L",home:"Ghana",away:"Panamá",time:"19:00",fav:"home",profile:"slight"},
+  {id:23,phase:"groups",date:"Mié 17 jun",group:"K",home:"Uzbekistán",away:"Colombia",time:"22:00",fav:"away",profile:"clear"},
+  {id:24,phase:"groups",date:"Jue 18 jun",group:"A",home:"Rep. Checa",away:"Sudáfrica",time:"10:00",fav:"home",profile:"slight"},
+  {id:25,phase:"groups",date:"Jue 18 jun",group:"B",home:"Suiza",away:"Bosnia-Herz.",time:"13:00",fav:"home",profile:"clear"},
+  {id:26,phase:"groups",date:"Jue 18 jun",group:"B",home:"Canadá",away:"Catar",time:"16:00",fav:"home",profile:"dominant"},
+  {id:27,phase:"groups",date:"Jue 18 jun",group:"A",home:"México",away:"Corea del Sur",time:"21:00",fav:"home",profile:"slight"},
+  {id:28,phase:"groups",date:"Vie 19 jun",group:"D",home:"Estados Unidos",away:"Australia",time:"13:00",fav:"home",profile:"slight"},
+  {id:29,phase:"groups",date:"Vie 19 jun",group:"C",home:"Escocia",away:"Marruecos",time:"16:00",fav:"away",profile:"slight"},
+  {id:30,phase:"groups",date:"Vie 19 jun",group:"C",home:"Brasil",away:"Haití",time:"19:00",fav:"home",profile:"dominant"},
+  {id:31,phase:"groups",date:"Vie 19 jun",group:"D",home:"Turquía",away:"Paraguay",time:"22:00",fav:"home",profile:"slight"},
+  {id:32,phase:"groups",date:"Sáb 20 jun",group:"F",home:"Países Bajos",away:"Suecia",time:"13:00",fav:"home",profile:"clear"},
+  {id:33,phase:"groups",date:"Sáb 20 jun",group:"E",home:"Alemania",away:"Costa de Marfil",time:"16:00",fav:"home",profile:"clear"},
+  {id:34,phase:"groups",date:"Sáb 20 jun",group:"E",home:"Ecuador",away:"Curazao",time:"19:00",fav:"home",profile:"dominant"},
+  {id:35,phase:"groups",date:"Dom 21 jun",group:"F",home:"Túnez",away:"Japón",time:"13:00",fav:"away",profile:"slight"},
+  {id:36,phase:"groups",date:"Dom 21 jun",group:"H",home:"España",away:"Arabia Saudita",time:"16:00",fav:"home",profile:"dominant"},
+  {id:37,phase:"groups",date:"Dom 21 jun",group:"G",home:"Bélgica",away:"Irán",time:"19:00",fav:"home",profile:"clear"},
+  {id:38,phase:"groups",date:"Dom 21 jun",group:"H",home:"Uruguay",away:"Cabo Verde",time:"22:00",fav:"home",profile:"dominant"},
+  {id:39,phase:"groups",date:"Dom 21 jun",group:"G",home:"Nueva Zelanda",away:"Egipto",time:"22:00",fav:null,profile:"even"},
+  {id:40,phase:"groups",date:"Lun 22 jun",group:"J",home:"Argentina",away:"Austria",time:"13:00",fav:"home",profile:"dominant"},
+  {id:41,phase:"groups",date:"Lun 22 jun",group:"I",home:"Francia",away:"Irak",time:"16:00",fav:"home",profile:"dominant"},
+  {id:42,phase:"groups",date:"Lun 22 jun",group:"I",home:"Noruega",away:"Senegal",time:"19:00",fav:null,profile:"even"},
+  {id:43,phase:"groups",date:"Lun 22 jun",group:"J",home:"Jordania",away:"Argelia",time:"22:00",fav:null,profile:"even"},
+  {id:44,phase:"groups",date:"Mar 23 jun",group:"L",home:"Inglaterra",away:"Ghana",time:"13:00",fav:"home",profile:"clear"},
+  {id:45,phase:"groups",date:"Mar 23 jun",group:"K",home:"Portugal",away:"Uzbekistán",time:"16:00",fav:"home",profile:"dominant"},
+  {id:46,phase:"groups",date:"Mar 23 jun",group:"L",home:"Croacia",away:"Panamá",time:"19:00",fav:"home",profile:"clear"},
+  {id:47,phase:"groups",date:"Mar 23 jun",group:"K",home:"Colombia",away:"RD Congo",time:"22:00",fav:"home",profile:"clear"},
+  {id:48,phase:"groups",date:"Mié 24 jun",group:"B",home:"Suiza",away:"Canadá",time:"13:00",fav:null,profile:"even"},
+  {id:49,phase:"groups",date:"Mié 24 jun",group:"B",home:"Bosnia-Herz.",away:"Catar",time:"13:00",fav:"home",profile:"clear"},
+  {id:50,phase:"groups",date:"Mié 24 jun",group:"C",home:"Escocia",away:"Brasil",time:"16:00",fav:"away",profile:"dominant"},
+  {id:51,phase:"groups",date:"Mié 24 jun",group:"C",home:"Marruecos",away:"Haití",time:"16:00",fav:"home",profile:"dominant"},
+  {id:52,phase:"groups",date:"Mié 24 jun",group:"A",home:"Rep. Checa",away:"México",time:"21:00",fav:"away",profile:"slight"},
+  {id:53,phase:"groups",date:"Mié 24 jun",group:"A",home:"Sudáfrica",away:"Corea del Sur",time:"21:00",fav:"away",profile:"slight"},
+  {id:54,phase:"groups",date:"Jue 25 jun",group:"E",home:"Ecuador",away:"Alemania",time:"13:00",fav:"away",profile:"dominant"},
+  {id:55,phase:"groups",date:"Jue 25 jun",group:"E",home:"Curazao",away:"Costa de Marfil",time:"13:00",fav:"away",profile:"clear"},
+  {id:56,phase:"groups",date:"Jue 25 jun",group:"F",home:"Japón",away:"Suecia",time:"16:00",fav:null,profile:"even"},
+  {id:57,phase:"groups",date:"Jue 25 jun",group:"F",home:"Túnez",away:"Países Bajos",time:"16:00",fav:"away",profile:"dominant"},
+  {id:58,phase:"groups",date:"Jue 25 jun",group:"D",home:"Turquía",away:"Estados Unidos",time:"21:00",fav:"away",profile:"slight"},
+  {id:59,phase:"groups",date:"Jue 25 jun",group:"D",home:"Paraguay",away:"Australia",time:"21:00",fav:null,profile:"even"},
+  {id:60,phase:"groups",date:"Vie 26 jun",group:"I",home:"Noruega",away:"Francia",time:"13:00",fav:"away",profile:"dominant"},
+  {id:61,phase:"groups",date:"Vie 26 jun",group:"I",home:"Senegal",away:"Irak",time:"13:00",fav:"home",profile:"clear"},
+  {id:62,phase:"groups",date:"Vie 26 jun",group:"J",home:"Argelia",away:"Argentina",time:"16:00",fav:"away",profile:"dominant"},
+  {id:63,phase:"groups",date:"Vie 26 jun",group:"J",home:"Jordania",away:"Austria",time:"16:00",fav:"away",profile:"slight"},
+  {id:64,phase:"groups",date:"Vie 26 jun",group:"H",home:"Cabo Verde",away:"Arabia Saudita",time:"21:00",fav:null,profile:"even"},
+  {id:65,phase:"groups",date:"Vie 26 jun",group:"H",home:"Uruguay",away:"España",time:"21:00",fav:"away",profile:"clear"},
+  {id:66,phase:"groups",date:"Sáb 27 jun",group:"L",home:"Panamá",away:"Inglaterra",time:"13:00",fav:"away",profile:"dominant"},
+  {id:67,phase:"groups",date:"Sáb 27 jun",group:"K",home:"RD Congo",away:"Portugal",time:"13:00",fav:"away",profile:"dominant"},
+  {id:68,phase:"groups",date:"Sáb 27 jun",group:"L",home:"Ghana",away:"Croacia",time:"16:00",fav:null,profile:"even"},
+  {id:69,phase:"groups",date:"Sáb 27 jun",group:"K",home:"Uzbekistán",away:"Colombia",time:"16:00",fav:"away",profile:"clear"},
+  {id:70,phase:"groups",date:"Sáb 27 jun",group:"G",home:"Bélgica",away:"Nueva Zelanda",time:"21:00",fav:"home",profile:"dominant"},
+  {id:71,phase:"groups",date:"Sáb 27 jun",group:"G",home:"Egipto",away:"Irán",time:"21:00",fav:null,profile:"even"},
+  {id:72,phase:"groups",date:"Sáb 27 jun",group:"A",home:"Argelia",away:"Austria",time:"21:00",fav:null,profile:"even"},
+  // 16AVOS — placeholders, el sync los rellena
+  {id:73,phase:"r32",date:"Dom 28 jun",group:"16avos",home:"TBD",away:"TBD",time:"?",fav:null,profile:"even",tbd:true},
+  {id:74,phase:"r32",date:"Dom 28 jun",group:"16avos",home:"TBD",away:"TBD",time:"?",fav:null,profile:"even",tbd:true},
+  {id:75,phase:"r32",date:"Lun 29 jun",group:"16avos",home:"TBD",away:"TBD",time:"?",fav:null,profile:"even",tbd:true},
+  {id:76,phase:"r32",date:"Lun 29 jun",group:"16avos",home:"TBD",away:"TBD",time:"?",fav:null,profile:"even",tbd:true},
+  {id:77,phase:"r32",date:"Mar 30 jun",group:"16avos",home:"TBD",away:"TBD",time:"?",fav:null,profile:"even",tbd:true},
+  {id:78,phase:"r32",date:"Mar 30 jun",group:"16avos",home:"TBD",away:"TBD",time:"?",fav:null,profile:"even",tbd:true},
+  {id:79,phase:"r32",date:"Mié 1 jul",group:"16avos",home:"TBD",away:"TBD",time:"?",fav:null,profile:"even",tbd:true},
+  {id:80,phase:"r32",date:"Mié 1 jul",group:"16avos",home:"TBD",away:"TBD",time:"?",fav:null,profile:"even",tbd:true},
+  {id:81,phase:"r32",date:"Jue 2 jul",group:"16avos",home:"TBD",away:"TBD",time:"?",fav:null,profile:"even",tbd:true},
+  {id:82,phase:"r32",date:"Jue 2 jul",group:"16avos",home:"TBD",away:"TBD",time:"?",fav:null,profile:"even",tbd:true},
+  {id:83,phase:"r32",date:"Vie 3 jul",group:"16avos",home:"TBD",away:"TBD",time:"?",fav:null,profile:"even",tbd:true},
+  {id:84,phase:"r32",date:"Vie 3 jul",group:"16avos",home:"TBD",away:"TBD",time:"?",fav:null,profile:"even",tbd:true},
+  {id:85,phase:"r32",date:"Sáb 4 jul",group:"16avos",home:"TBD",away:"TBD",time:"?",fav:null,profile:"even",tbd:true},
+  {id:86,phase:"r32",date:"Sáb 4 jul",group:"16avos",home:"TBD",away:"TBD",time:"?",fav:null,profile:"even",tbd:true},
+  {id:87,phase:"r32",date:"Dom 5 jul",group:"16avos",home:"TBD",away:"TBD",time:"?",fav:null,profile:"even",tbd:true},
+  {id:88,phase:"r32",date:"Dom 5 jul",group:"16avos",home:"TBD",away:"TBD",time:"?",fav:null,profile:"even",tbd:true},
+  // OCTAVOS
+  {id:89,phase:"r16",date:"Lun 6 jul",group:"Octavos",home:"TBD",away:"TBD",time:"?",fav:null,profile:"even",tbd:true},
+  {id:90,phase:"r16",date:"Lun 6 jul",group:"Octavos",home:"TBD",away:"TBD",time:"?",fav:null,profile:"even",tbd:true},
+  {id:91,phase:"r16",date:"Mar 7 jul",group:"Octavos",home:"TBD",away:"TBD",time:"?",fav:null,profile:"even",tbd:true},
+  {id:92,phase:"r16",date:"Mar 7 jul",group:"Octavos",home:"TBD",away:"TBD",time:"?",fav:null,profile:"even",tbd:true},
+  {id:93,phase:"r16",date:"Mié 8 jul",group:"Octavos",home:"TBD",away:"TBD",time:"?",fav:null,profile:"even",tbd:true},
+  {id:94,phase:"r16",date:"Mié 8 jul",group:"Octavos",home:"TBD",away:"TBD",time:"?",fav:null,profile:"even",tbd:true},
+  {id:95,phase:"r16",date:"Jue 9 jul",group:"Octavos",home:"TBD",away:"TBD",time:"?",fav:null,profile:"even",tbd:true},
+  {id:96,phase:"r16",date:"Jue 9 jul",group:"Octavos",home:"TBD",away:"TBD",time:"?",fav:null,profile:"even",tbd:true},
+  // CUARTOS
+  {id:97,phase:"qf",date:"Sáb 11 jul",group:"Cuartos",home:"TBD",away:"TBD",time:"?",fav:null,profile:"even",tbd:true},
+  {id:98,phase:"qf",date:"Sáb 11 jul",group:"Cuartos",home:"TBD",away:"TBD",time:"?",fav:null,profile:"even",tbd:true},
+  {id:99,phase:"qf",date:"Dom 12 jul",group:"Cuartos",home:"TBD",away:"TBD",time:"?",fav:null,profile:"even",tbd:true},
+  {id:100,phase:"qf",date:"Dom 12 jul",group:"Cuartos",home:"TBD",away:"TBD",time:"?",fav:null,profile:"even",tbd:true},
+  // SEMIS
+  {id:101,phase:"sf",date:"Mar 14 jul",group:"Semifinal",home:"TBD",away:"TBD",time:"?",fav:null,profile:"even",tbd:true},
+  {id:102,phase:"sf",date:"Mié 15 jul",group:"Semifinal",home:"TBD",away:"TBD",time:"?",fav:null,profile:"even",tbd:true},
+  // TERCER LUGAR + FINAL
+  {id:103,phase:"final",date:"Sáb 18 jul",group:"3° lugar",home:"TBD",away:"TBD",time:"?",fav:null,profile:"even",tbd:true},
+  {id:104,phase:"final",date:"Dom 19 jul",group:"Final",home:"TBD",away:"TBD",time:"?",fav:null,profile:"even",tbd:true}
+];
+
+const PLABELS={dominant:"Goleada",clear:"Favorito claro",slight:"Leve favorito",even:"Parejo"};
+const SCORES={dominant:"3-0",clear:"2-0",slight:"2-1",even:"1-1"};
+const LS_KEY="polla_mundial_2026_v3";
+
+let state={bets:{},results:{},favOvr:{},profOvr:{},teamNames:{},autoUpdated:{},lastSync:null,phase:"groups",filter:"all"};
+function loadState(){try{const s=localStorage.getItem(LS_KEY);if(s){const p=JSON.parse(s);state={...state,...p}}}catch(e){}}
+function saveState(){try{const s={...state};delete s.filter;localStorage.setItem(LS_KEY,JSON.stringify(s))}catch(e){}}
+loadState();
+
+let editId=null;
+
+function getMatch(id){
+  const m=MATCHES.find(x=>x.id===id);
+  if(!m)return m;
+  // Apply dynamic team names from sync
+  return{
+    ...m,
+    home:state.teamNames[id+"_home"]||m.home,
+    away:state.teamNames[id+"_away"]||m.away,
+    fav:state.favOvr[id]!==undefined?state.favOvr[id]:m.fav,
+    profile:state.profOvr[id]||m.profile,
+    tbd:m.tbd&&!(state.teamNames[id+"_home"])
+  };
+}
+
+function getSugg(m){
+  if(m.tbd)return"?-?";
+  if(m.profile==="even"||!m.fav)return"1-1";
+  const base=SCORES[m.profile]||"1-0";
+  if(m.fav==="home")return base;
+  const p=base.split("-");return p[1]+"-"+p[0];
+}
+function getWinner(s){
+  if(!s||!s.includes("-"))return null;
+  const p=s.split("-").map(x=>parseInt(x.trim()));
+  if(p.length!==2||isNaN(p[0])||isNaN(p[1]))return null;
+  if(p[0]>p[1])return"home";if(p[1]>p[0])return"away";return"draw";
+}
+function getRes(id){
+  const b=state.bets[id],r=state.results[id];
+  if(!b||!r)return null;
+  if(b.trim()===r.trim())return"exact";
+  const bw=getWinner(b),rw=getWinner(r);
+  if(bw&&bw===rw)return"win";return"miss";
+}
+function getStats(){
+  let e=0,w=0,m=0,p=0;
+  MATCHES.forEach(x=>{const r=getRes(x.id);if(r==="exact")e++;else if(r==="win")w++;else if(r==="miss")m++;else p++});
+  return{e,w,m,p};
+}
+
+function renderStats(){
+  const s=getStats();
+  document.getElementById("statsInner").innerHTML=`
+    <div class="stat-col"><span class="stat-num sn-exact">${s.e}</span><span class="stat-lbl">Exactos</span></div>
+    <div class="stat-col"><span class="stat-num sn-win">${s.w}</span><span class="stat-lbl">Ganador</span></div>
+    <div class="stat-col"><span class="stat-num sn-miss">${s.m}</span><span class="stat-lbl">Fallados</span></div>
+    <div class="stat-col"><span class="stat-num sn-pend">${s.p}</span><span class="stat-lbl">Pendientes</span></div>`;
+}
+
+function renderPhaseTabs(){
+  document.getElementById("phaseTabs").innerHTML=PHASES.map(ph=>{
+    const isActive=state.phase===ph.id;
+    return`<button class="ptab ${isActive?"active":""}" onclick="setPhase('${ph.id}')">${ph.label}<span style="font-size:10px;opacity:.5;font-weight:400;margin-left:4px">${ph.dates}</span></button>`;
+  }).join("");
+}
+
+function setPhase(p){state.phase=p;state.filter="all";render()}
+
+function renderFilters(){
+  const phMatches=MATCHES.filter(m=>m.phase===state.phase);
+  const days=["all",...new Set(phMatches.map(m=>m.date))];
+  if(days.length<=2){document.getElementById("filterRow").innerHTML="";return}
+  document.getElementById("filterRow").innerHTML=days.map(d=>
+    `<button class="fpill ${state.filter===d?"active":""}" onclick="setFilter('${d}')">${d==="all"?"Todos":d}</button>`
+  ).join("");
+}
+function setFilter(f){state.filter=f;render()}
+
+function renderMatches(){
+  const phMatches=MATCHES.filter(m=>m.phase===state.phase);
+  const filtered=state.filter==="all"?phMatches:phMatches.filter(m=>m.date===state.filter);
+
+  // Check if all matches in phase are TBD
+  const allTbd=filtered.every(m=>getMatch(m.id).tbd);
+  if(allTbd){
+    const ph=PHASES.find(p=>p.id===state.phase);
+    document.getElementById("matchList").innerHTML=`
+      <div class="phase-empty">
+        <div class="phase-empty-icon">⏳</div>
+        <div class="phase-empty-title">${ph.label} pendiente</div>
+        <div class="phase-empty-sub">Los cruces se conocen cuando terminen las fases previas.<br>Sincroniza la app para actualizarlos automáticamente.</div>
+      </div>`;
+    return;
+  }
+
+  const byDay={};
+  filtered.forEach(m=>{if(!byDay[m.date])byDay[m.date]=[];byDay[m.date].push(m)});
+  let html="";
+  for(const[day,ms]of Object.entries(byDay)){
+    html+=`<div class="day-block"><div class="day-head"><span class="day-name">${day}</span><span class="day-line"></span><span class="day-ct">${ms.length} partido${ms.length!==1?"s":""}</span></div>`;
+    ms.forEach(mi=>{
+      const m=getMatch(mi.id);
+      const sugg=getSugg(m);
+      const bet=state.bets[m.id]||"";
+      const res=state.results[m.id]||"";
+      const r=getRes(m.id);
+      const isAuto=state.autoUpdated[m.id];
+      const isTbd=m.tbd;
+      let cc="mcard";
+      if(isTbd)cc+=" pending-match";
+      else if(r==="exact")cc+=" r-exact";else if(r==="win")cc+=" r-win";else if(r==="miss")cc+=" r-miss";else if(bet)cc+=" has-bet";
+      const rbadge=r==="exact"?'<span class="rbadge rb-exact">Exacto</span>':r==="win"?'<span class="rbadge rb-win">Ganador</span>':r==="miss"?'<span class="rbadge rb-miss">Fallado</span>':"<span></span>";
+      html+=`<div class="${cc}">
+        <div class="card-top">
+          <span class="gtag">${m.group}</span>
+          ${isTbd?'<span class="pending-tag">por definir</span>':`<span class="ptag">${PLABELS[m.profile]}</span>`}
+          ${isAuto&&!isTbd?'<span class="auto-tag">actualizado</span>':""}
+          <span class="mtime">${m.time} CL</span>
+        </div>
+        <div class="teams-row">
+          <span class="tname ${isTbd?"tbd":""}">${m.home}</span>
+          <span class="vsbadge">VS</span>
+          <span class="tname away ${isTbd?"tbd":""}">${m.away}</span>
+        </div>
+        <div class="inputs-row">
+          <div class="igroup">
+            <span class="ilbl">Sugerencia</span>
+            <div class="sugg-display">
+              <span class="sugg-score" style="${isTbd?"color:var(--faint)":""}">${sugg}</span>
+              <button class="sugg-use" onclick="useSugg(${m.id},'${sugg}')" ${isTbd?"disabled":""}>Usar</button>
+            </div>
+          </div>
+          <div class="igroup">
+            <span class="ilbl">Mi apuesta</span>
+            <input class="bet-input ${bet?"filled":""}" type="text" placeholder="${isTbd?"—":"ej: 2-0"}" value="${bet}" onchange="saveBet(${m.id},this.value)" ${isTbd?"disabled":""} />
+          </div>
+        </div>
+        <div class="result-row">
+          ${rbadge}
+          <div class="result-input-wrap">
+            <span class="result-lbl">Resultado real</span>
+            <input class="result-inp ${res?"set":""}" type="text" placeholder="—" value="${res}" onchange="saveRes(${m.id},this.value)" ${isTbd?"disabled":""} />
+          </div>
+          <button class="edit-btn" onclick="openEdit(${m.id})" ${isTbd?"disabled":""}>
+            <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 1.5l2.5 2.5-7 7H1v-2.5l7-7z"/></svg>
+            Ajustar
+          </button>
+        </div>
+      </div>`;
+    });
+    html+="</div>";
+  }
+  document.getElementById("matchList").innerHTML=html;
+}
+
+function render(){renderStats();renderPhaseTabs();renderFilters();renderMatches()}
+
+function useSugg(id,val){if(val==="?-?")return;state.bets[id]=val;saveState();render()}
+function saveBet(id,val){state.bets[id]=val.trim();saveState();renderStats()}
+function saveRes(id,val){state.results[id]=val.trim();saveState();render()}
+
+function openEdit(id){
+  editId=id;
+  const m=getMatch(id);
+  document.getElementById("mTitle").textContent=m.home+" vs "+m.away;
+  document.getElementById("mSub").textContent=m.group+" · "+m.date+" · "+m.time+" CL";
+  const fs=document.getElementById("mFav");
+  fs.innerHTML=`<option value="home" ${m.fav==="home"?"selected":""}>${m.home}</option><option value="away" ${m.fav==="away"?"selected":""}>${m.away}</option><option value="none" ${!m.fav?"selected":""}>Sin favorito</option>`;
+  document.getElementById("mProfile").value=m.profile;
+  updatePreview();
+  document.getElementById("overlay").classList.add("open");
+}
+function updatePreview(){
+  if(editId===null)return;
+  const fav=document.getElementById("mFav").value;
+  const prof=document.getElementById("mProfile").value;
+  if(prof==="even"||fav==="none"){document.getElementById("mPreview").textContent="1-1";return}
+  const base=SCORES[prof]||"1-0";
+  const p=base.split("-");
+  document.getElementById("mPreview").textContent=fav==="home"?base:p[1]+"-"+p[0];
+}
+function saveEdit(){
+  if(editId===null)return;
+  const fav=document.getElementById("mFav").value;
+  const prof=document.getElementById("mProfile").value;
+  state.favOvr[editId]=fav==="none"?null:fav;
+  state.profOvr[editId]=prof;
+  delete state.autoUpdated[editId];
+  saveState();closeModal();render();
+}
+function closeModal(){document.getElementById("overlay").classList.remove("open");editId=null}
+
+function toast(msg,dur=3500){
+  const t=document.getElementById("toast");
+  t.textContent=msg;t.classList.add("show");
+  setTimeout(()=>t.classList.remove("show"),dur);
+}
+function log(msg){
+  const el=document.getElementById("syncLog");
+  el.classList.add("visible");el.textContent+=msg+"\n";el.scrollTop=el.scrollHeight;
+}
+function clearLog(){
+  const el=document.getElementById("syncLog");el.textContent="";el.classList.remove("visible");
+}
+
+// ─── SYNC ─────────────────────────────────────────────────
+async function runSync(){
+  const btn=document.getElementById("syncBtn");
+  btn.disabled=true;btn.classList.add("spinning");
+  clearLog();
+  log("Consultando Mundial 2026...");
+
+  const allMatchesStr=MATCHES.map(m=>{
+    const mn=getMatch(m.id);
+    return`ID${m.id} [${m.phase}]: ${mn.home} vs ${mn.away} (${m.group}, ${m.date})`;
+  }).join("\n");
+
+  const tbdMatches=MATCHES.filter(m=>m.tbd).map(m=>`ID${m.id} [${m.phase}]: ${m.date} ${m.group}`).join("\n");
+
+  const prompt=`Eres asistente para una polla del Mundial 2026 FIFA (marcador al 90', sin tiempo extra ni penales). Hoy es ${new Date().toLocaleDateString('es-CL',{weekday:'long',year:'numeric',month:'long',day:'numeric'})}.
+
+Usa web search para buscar:
+1. Resultados reales de partidos ya jugados del Mundial 2026
+2. Cruces confirmados de 16avos, octavos, cuartos, semis y final (si ya se conocen)
+3. Estado de forma y favoritismos actualizados para partidos pendientes
+
+TODOS LOS PARTIDOS:
+${allMatchesStr}
+
+PARTIDOS POR DEFINIR (TBD — necesitan nombres de equipos reales si ya se conocen):
+${tbdMatches}
+
+Devuelve SOLO un objeto JSON válido, sin texto adicional, sin markdown, sin backticks:
+
+{
+  "resultados": [
+    {"id": 1, "score": "2-0"}
+  ],
+  "cruces": [
+    {"id": 73, "home": "Argentina", "away": "Francia", "time": "21:00"}
+  ],
+  "favoritismos": [
+    {"id": 73, "fav": "home", "profile": "slight", "razon": "Argentina mejor forma reciente"}
+  ]
+}
+
+REGLAS ESTRICTAS:
+- resultados: solo partidos CONFIRMADOS con marcador real. Formato "G-G" entero, perspectiva del equipo local. Solo si tienes certeza del resultado.
+- cruces: solo partidos TBD cuyo cruce YA ES OFICIAL Y CONOCIDO. Incluye "time" en hora Chile (UTC-4) si la encuentras, sino pon "?".
+- favoritismos: todos los partidos pendientes con equipos conocidos. Actualiza según rendimiento real en el torneo.
+- fav: "home", "away", o null
+- profile: "dominant"=goleada, "clear"=2-0, "slight"=2-1, "even"=1-1
+- razon: máximo 8 palabras
+- NO inventes resultados. Si no tienes certeza, omite el partido del array.`;
+
+  try{
+    const resp=await fetch("https://api.anthropic.com/v1/messages",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        model:"claude-sonnet-4-20250514",
+        max_tokens:4000,
+        tools:[{"type":"web_search_20250305","name":"web_search"}],
+        messages:[{role:"user",content:prompt}]
+      })
+    });
+    if(!resp.ok){
+      const err=await resp.text();
+      log("Error API: "+resp.status);log(err.substring(0,200));
+      btn.disabled=false;btn.classList.remove("spinning");
+      toast("Error al consultar la API");return;
+    }
+    const data=await resp.json();
+    log("Respuesta recibida. Procesando...");
+    let rawText="";
+    for(const block of data.content||[]){if(block.type==="text")rawText+=block.text}
+    const jsonMatch=rawText.match(/\{[\s\S]*\}/);
+    if(!jsonMatch){
+      log("No se encontró JSON.");log(rawText.substring(0,400));
+      btn.disabled=false;btn.classList.remove("spinning");
+      toast("No se pudo parsear la respuesta");return;
+    }
+    let parsed;
+    try{parsed=JSON.parse(jsonMatch[0])}
+    catch(e){log("Error JSON: "+e.message);btn.disabled=false;btn.classList.remove("spinning");toast("Error al parsear");return}
+
+    let nRes=0,nCruces=0,nFav=0;
+
+    // Resultados
+    if(Array.isArray(parsed.resultados)){
+      for(const r of parsed.resultados){
+        if(r.id&&r.score&&/^\d+-\d+$/.test(r.score)){
+          if(!state.results[r.id]){state.results[r.id]=r.score;nRes++;log(`✓ Resultado ID${r.id}: ${r.score}`)}
+        }
+      }
+    }
+    // Cruces TBD
+    if(Array.isArray(parsed.cruces)){
+      for(const c of parsed.cruces){
+        if(c.id&&c.home&&c.away&&c.home!=="TBD"&&c.away!=="TBD"){
+          state.teamNames[c.id+"_home"]=c.home;
+          state.teamNames[c.id+"_away"]=c.away;
+          if(c.time&&c.time!=="?"){
+            const m=MATCHES.find(x=>x.id===c.id);
+            if(m)m.time=c.time;
+          }
+          nCruces++;log(`↗ Cruce ID${c.id}: ${c.home} vs ${c.away}`);
+        }
+      }
+    }
+    // Favoritismos
+    if(Array.isArray(parsed.favoritismos)){
+      for(const f of parsed.favoritismos){
+        if(f.id&&f.profile&&["dominant","clear","slight","even"].includes(f.profile)){
+          state.favOvr[f.id]=f.fav||null;
+          state.profOvr[f.id]=f.profile;
+          state.autoUpdated[f.id]=true;
+          nFav++;
+          if(f.razon)log(`↻ Favorito ID${f.id}: ${f.fav||"parejo"} (${f.profile}) — ${f.razon}`);
+        }
+      }
+    }
+
+    state.lastSync=new Date().toISOString();
+    saveState();
+    const ts=new Date(state.lastSync).toLocaleString('es-CL',{dateStyle:'short',timeStyle:'short'});
+    document.getElementById("syncSub").textContent=`Última sync: ${ts} · ${nRes} resultado${nRes!==1?"s":""}, ${nCruces} cruce${nCruces!==1?"s":""}, ${nFav} favoritism${nFav!==1?"os":"o"}`;
+    log(`\nListo: ${nRes} resultados, ${nCruces} cruces, ${nFav} favoritismos.`);
+    toast(`Sync OK · ${nRes} resultados · ${nCruces} cruces · ${nFav} favoritismos`);
+    render();
+  }catch(e){
+    log("Error: "+e.message);toast("Error de conexión");
+  }
+  btn.disabled=false;btn.classList.remove("spinning");
+}
+
+if(state.lastSync){
+  const d=new Date(state.lastSync).toLocaleString('es-CL',{dateStyle:'short',timeStyle:'short'});
+  document.getElementById("syncSub").textContent=`Última sync: ${d} · Sincroniza para actualizar resultados y cruces.`;
+}
+
+render();
+</script>
+</body>
+</html>
